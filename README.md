@@ -34,6 +34,62 @@ The project's goal is to create a model to predict whether a wine is good qualit
 
 The binary label is already supplied; the original `quality` score is absent. Keep the CSV unchanged and exclude `good_quality` from model inputs.
 
+## 🧹 Data Preprocessing
+
+Run [`src/preprocessing.py`](src/preprocessing.py) as a module from the root:
+
+```bash
+python -m src.preprocessing
+```
+
+The `prepare_data()` function cleans and splits the dataset before model training.
+
+| Step            | Details                                                                 |
+| :-------------- | :---------------------------------------------------------------------- |
+| Duplicate rows  | Removed 868 duplicates, leaving 4,654 rows.                             |
+| Missing values  | Checked each column; no missing values were found.                      |
+| Input features  | All 11 features are numeric; no encoding is needed.                     |
+| Data splits     | Stratified 60% training, 20% validation, and 20% test.                   |
+| Feature scaling | Fit `StandardScaler` on training data only; transform the other splits. |
+
+**Data split sizes**
+
+| Training | Validation | Test |
+| -------: | ---------: | ---: |
+| **2,792** | **931** | **931** |
+
+Stratified splitting keeps the class ratio similar across the three sets. Fitting the scaler only on the training set helps avoid data leakage. The function returns the scaled feature sets, target labels, fitted scaler, and feature names.
+
+## 🔎 Correlation Analysis
+
+Run [`src/correlation_analysis.py`](src/correlation_analysis.py) as a module from the root:
+
+```bash
+python -m src.correlation_analysis
+```
+
+The analysis uses the training split to calculate Pearson correlations between the input features and `good_quality`. It prints the correlations sorted by absolute value and saves a correlation heatmap to `results/correlation_heatmap.png`.
+
+**Top 5 correlations with `good_quality`**
+
+| Feature            | Correlation |
+| :----------------- | ----------: |
+| `alcohol`          |       0.424 |
+| `density`          |      -0.316 |
+| `volatile_acidity` |      -0.298 |
+| `chlorides`        |      -0.188 |
+| `citric_acid`      |       0.091 |
+
+Alcohol has the strongest positive correlation with good quality in this analysis. Density and volatile acidity have negative correlations. These are linear associations, not evidence of causation.
+
+**Correlation heatmap**
+
+![Wine Quality Correlation Heatmap](results/correlation_heatmap.png)
+
+The heatmap shows the correlations among the 11 chemical features and the target. Red indicates positive correlation; blue indicates negative correlation.
+
+> Heatmap generation uses Matplotlib. If it is not installed, run `python -m pip install matplotlib`.
+
 ## 📂 Project Structure
 
 ```text
@@ -41,11 +97,17 @@ The binary label is already supplied; the original `quality` score is absent. Ke
 │   ├── 10_wine_quality_train.csv
 │   └── README.md                  # ideas and observations about the data
 ├── notebooks/                     # Google Colab notebooks (empty for now)
+├── results/                       # saved analysis plots
+│   └── correlation_heatmap.png
 ├── src/                           # reusable Python code
+│   ├── correlation_analysis.py    # feature correlation analysis and heatmap
 │   ├── evaluate.py                # model evaluation
 │   ├── preprocessing.py           # data preparation
 │   ├── save_model.py              # save models, recipes, and split indexes
 │   ├── tests/                     # tests for src files
+│   │   ├── test_evaluate.py
+│   │   ├── test_preprocessing.py
+│   │   └── test_save_model.py
 │   └── train.py                   # model creation and training
 ├── local_experiments/             # local model experiments (ignored by git)
 ├── experiments/                   # experiments we want to keep
@@ -168,10 +230,11 @@ Evaluation reports accuracy, precision, recall, F1, and a confusion matrix. Each
 
 **Test files**
 
-| File                                                 | Tests                                                           |
-| :--------------------------------------------------- | :-------------------------------------------------------------- |
-| [`test_save_model.py`](src/tests/test_save_model.py) | Model saving, overwrite protection, and run name validation.    |
-| [`test_evaluate.py`](src/tests/test_evaluate.py)     | Metrics, validation/test row loading, and saved-run evaluation. |
+| File                                                       | Tests                                                                  |
+| :--------------------------------------------------------- | :--------------------------------------------------------------------- |
+| [`test_save_model.py`](src/tests/test_save_model.py)       | Model saving, overwrite protection, and run name validation.           |
+| [`test_evaluate.py`](src/tests/test_evaluate.py)           | Metrics, validation/test row loading, and saved-run evaluation.        |
+| [`test_preprocessing.py`](src/tests/test_preprocessing.py) | Split sizes, feature selection, scaling, class ratios, and no overlap. |
 
 **Run tests**
 
@@ -179,4 +242,10 @@ With development dependencies installed and venv active, run from the repository
 
 ```bash
 python -m pytest
+```
+
+To run only the preprocessing tests:
+
+```bash
+python -m pytest src/tests/test_preprocessing.py -v
 ```
