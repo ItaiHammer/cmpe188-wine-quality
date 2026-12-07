@@ -49,3 +49,33 @@ def test_stratified_splitting():
     assert set(y_train.index).isdisjoint(y_val.index)
     assert set(y_train.index).isdisjoint(y_test.index)
     assert set(y_val.index).isdisjoint(y_test.index)
+
+
+def test_duplicate_removal():
+    # Load the original dataset
+    df = pd.read_csv("data/10_wine_quality_train.csv")
+    cleaned_df = df.drop_duplicates()
+
+    # Check the number of duplicates removed
+    assert len(df) - len(cleaned_df) == 868
+
+    # Check which rows were used after preprocessing
+    _, _, _, y_train, y_val, y_test, _, _ = prepare_data()
+
+    used_indices = (
+        list(y_train.index)
+        + list(y_val.index)
+        + list(y_test.index)
+    )
+
+    assert len(used_indices) == len(cleaned_df)
+    assert set(used_indices) == set(cleaned_df.index)
+
+
+def test_missing_values():
+    # Load and clean the dataset
+    df = pd.read_csv("data/10_wine_quality_train.csv")
+    cleaned_df = df.drop_duplicates()
+
+    # Check that no values are missing
+    assert cleaned_df.isnull().sum().sum() == 0
