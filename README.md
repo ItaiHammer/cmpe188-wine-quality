@@ -236,7 +236,43 @@ The three models were compared on the same 931 validation examples. Precision, r
 
 Random forest led on validation accuracy and F1. The balanced SVM had higher precision, incorrectly labeling 85 lower-quality wines as good compared with 132 for the forest. Removing features or filtering outliers in the presentation experiments did not improve on the full-feature forest.
 
-The saved results cover validation. Held-out test evaluation, a subgroup fairness audit, and model-level interpretability are future work. The correlation heatmap describes relationships in the training data.
+Model-level interpretability is future work. The correlation heatmap describes relationships in the training data.
+
+### Fairness audit by alcohol content
+
+We evaluated the saved random forest on its 931 held-out test wines. We split the wines at the training-set median alcohol content (10.4%) to check whether wines with different alcohol levels received equally reliable quality labels. Each rate is calculated within its actual quality class.
+
+| Alcohol content | Wines | Lower-quality wines called good (FPR) | Good wines called lower-quality (FNR) |
+| :-------------- | ----: | ------------------------------------: | ------------------------------------: |
+| ≤ 10.4%         | 472   | 63/249 (25.3%)                        | 85/223 (38.1%)                        |
+| > 10.4%         | 459   | 76/98 (77.6%)                         | 9/361 (2.5%)                          |
+
+The forest was more likely to overrate lower-quality wines above the median and to underrate good wines at or below it. If the model screened wines for review, good lower-alcohol wines could be missed more often. The dataset contains chemical measurements and quality labels, so this audit measures error disparities between wine subgroups. It does not measure fairness across people or producers. The results describe the saved model at its existing decision rule.
+
+<details>
+<summary>Reproduce the audit</summary>
+
+```bash
+python - <<'PY'
+import pandas as pd
+from sklearn.metrics import confusion_matrix
+from src.evaluate import DATA_PATH, load_evaluation_data, load_experiment
+
+model, scaler, recipe, splits = load_experiment("experiments/forest-500-candidate-v1")
+X, y = load_evaluation_data(recipe, splits, split="test")
+cutoff = pd.read_csv(DATA_PATH).loc[splits["train"], "alcohol"].median()
+predicted = model.predict(scaler.transform(X))
+
+print(f"Training median alcohol: {cutoff:g}%")
+for name, mask in (("At or below median", X["alcohol"] <= cutoff),
+                   ("Above median", X["alcohol"] > cutoff)):
+    tn, fp, fn, tp = confusion_matrix(y[mask], predicted[mask], labels=[0, 1]).ravel()
+    print(f"{name}: {mask.sum()} wines, FPR {fp}/{tn + fp} ({fp / (tn + fp):.1%}), "
+          f"FNR {fn}/{fn + tp} ({fn / (fn + tp):.1%})")
+PY
+```
+
+</details>
 
 ## 🧪 Tests
 
