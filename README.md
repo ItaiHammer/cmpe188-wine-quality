@@ -228,11 +228,13 @@ Evaluation reports accuracy, precision, recall, F1, and a confusion matrix. Each
 
 The three models were compared on the same 931 validation examples. Precision, recall, and F1 use `good_quality = 1` as the positive class.
 
+We manually tried different hyperparameter values for logistic regression, random forest, and SVM and compared their performance on the validation split. The table shows the selected configurations. We left the exploratory model files out of the repository.
+
 | Model | Accuracy | Precision | Recall | F1 |
 | :---- | -------: | --------: | -----: | -: |
-| Logistic regression (presentation baseline) | 74.1% | 77.0% | 83.7% | 0.802 |
+| Logistic regression (`C=1`) | 74.1% | 77.0% | 83.7% | 0.802 |
 | [Random forest, 500 trees](experiments/forest-500-candidate-v1/validation_metrics.json) | **77.8%** | 79.4% | **87.2%** | **0.831** |
-| [Balanced RBF SVM](experiments/svm-balanced-candidate-v1/validation_metrics.json) | 76.5% | **84.1%** | 77.1% | 0.804 |
+| [Balanced RBF SVM, `C=2`, `gamma=0.1`](experiments/svm-balanced-candidate-v1/validation_metrics.json) | 76.5% | **84.1%** | 77.1% | 0.804 |
 
 Random forest led on validation accuracy and F1. The balanced SVM had higher precision, incorrectly labeling 85 lower-quality wines as good compared with 132 for the forest. Removing features or filtering outliers in the presentation experiments did not improve on the full-feature forest.
 
