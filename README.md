@@ -299,3 +299,7 @@ To run only the preprocessing tests:
 ```bash
 python -m pytest src/tests/test_preprocessing.py -v
 ```
+
+## AI assistance
+
+We used AI for general guidance, drafting and revising documentation, and help writing some tests.
